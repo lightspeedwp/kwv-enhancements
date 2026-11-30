@@ -108,6 +108,12 @@ class ShowcaseProducts implements Module {
 	 */
 	public function ids(): array {
 
+		// Before WooCommerce registers the tag taxonomy (a plugin querying
+		// while it loads), there is nothing to read yet: don't cache that.
+		if ( ! taxonomy_exists( self::TAG_TAXONOMY ) ) {
+			return array();
+		}
+
 		if ( null === $this->ids ) {
 			$term = get_term_by( 'slug', self::TAG, self::TAG_TAXONOMY );
 			$ids  = $term ? get_objects_in_term( (int) $term->term_id, self::TAG_TAXONOMY ) : array();
@@ -150,9 +156,19 @@ class ShowcaseProducts implements Module {
 	/**
 	 * Whether this request is a brand showcase page.
 	 *
+	 * False before WordPress has set up the main query: other plugins run
+	 * product queries while they load (dev's Role Based Pricing plugin does),
+	 * and get_query_var() fatals without a global WP_Query.
+	 *
 	 * @return bool
 	 */
 	public function is_showcase_request(): bool {
+		global $wp_query;
+
+		if ( ! $wp_query instanceof \WP_Query ) {
+			return false;
+		}
+
 		return self::SHOWCASE_VIEW === get_query_var( self::VIEW_QUERY_VAR );
 	}
 

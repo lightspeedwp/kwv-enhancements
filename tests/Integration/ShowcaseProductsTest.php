@@ -159,6 +159,20 @@ final class ShowcaseProductsTest extends TestCase {
 		$this->assertSame( array( $this->tagged, $this->untagged ), $this->query() );
 	}
 
+	public function test_queries_run_before_the_main_query_exists_do_not_fatal(): void {
+		global $wp_query;
+
+		$main     = $wp_query;
+		$wp_query = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- plugins load before WordPress creates it.
+
+		try {
+			$this->assertFalse( $this->showcase->is_showcase_request() );
+			$this->assertSame( array( $this->untagged ), $this->query() );
+		} finally {
+			$wp_query = $main; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		}
+	}
+
 	public function test_query_carrying_the_showcase_view_keeps_every_product(): void {
 		$this->assertSame( array( $this->tagged, $this->untagged ), $this->query( array( ShowcaseProducts::VIEW_QUERY_VAR => ShowcaseProducts::SHOWCASE_VIEW ) ) );
 	}
