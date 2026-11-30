@@ -64,6 +64,7 @@ final class Plugin {
 			new BookingForm(),
 			new EventAccommodation(),
 			new Brands(),
+			new ShowcaseProducts(),
 			new WinemakersClub(),
 			new PayflexConfigurationCache(),
 		);

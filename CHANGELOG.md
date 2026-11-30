@@ -7,6 +7,15 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added (showcase products, 2026-11-30)
+
+- **Showcase-only products.** A product tagged `showcase` appears on its brand showcase slider
+  without its price, Add to Cart button or stock line, and is hidden from the Shop, category and
+  brand-shop archives, search (including Advanced Woo Search), Product Collection blocks, related
+  products and the Store API. It can't be bought (not purchasable, no price shown), and its product
+  page always redirects to its brand showcase. New `ShowcaseProducts` module
+  (`modules/showcase-products.php`), with integration tests. See `docs/brand-pages.md`.
+
 ### Added (JS test foundation, 2026-11-12)
 
 - **Unit tests** for `assets/careers-modal.js` and the editor scripts in `blocks/` with Vitest and jsdom: 26 cases, 100% coverage, and the run fails below 80%. Tests only; the scripts ship unchanged. See `tests/js/README.md`.

@@ -66,6 +66,7 @@ final class PluginTest extends TestCase {
 				'KWV\Enhancements\BookingForm',
 				'KWV\Enhancements\EventAccommodation',
 				'KWV\Enhancements\Brands',
+				'KWV\Enhancements\ShowcaseProducts',
 				'KWV\Enhancements\WinemakersClub',
 				'KWV\Enhancements\PayflexConfigurationCache',
 			),

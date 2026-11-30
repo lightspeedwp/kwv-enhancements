@@ -89,6 +89,29 @@ Registered in `modules/plugin.php` like every other module. It does four things:
    Each image's Alt Text is its accessible name. The wrapper is a labelled
    `role="group"`.
 
+### `modules/showcase-products.php` — showcase-only products
+
+Some brands' products are sold only on the brand's own website. Tag such a
+product **`showcase`** (an ordinary product tag) and it:
+
+- shows on its brand showcase slider with no price, no Add to Cart and no stock
+  line (the blocks in `ShowcaseProducts::PURCHASE_BLOCKS` render nothing, and
+  the slide's `.kwv-brand-slide__purchase` group is dropped whole, so no gap is
+  left). The brand's website link on the page is where visitors buy it;
+- is left out of every other front-end product listing through
+  `pre_get_posts`: the Shop, category, tag and brand-shop archives, search,
+  Product Collection blocks and the Store API. Advanced Woo Search is covered by
+  `aws_exclude_products`, and classic related products by
+  `woocommerce_related_products`. wp-admin and the editor's REST requests still
+  see every product;
+- is not purchasable and shows no price, so an old `?add-to-cart=` link or a
+  Store API request can't sell it;
+- always redirects from its product page to its brand showcase, whatever its
+  type (via the theme's `kwv_product_showcase_brand` filter).
+
+Removing the tag restores the product everywhere. The showcase page is
+recognised by the theme's `kwv_brand_view=showcase` query var.
+
 ## Theme side (`kwv-theme-2026`)
 
 ### Template and pattern
@@ -211,6 +234,8 @@ product to a fresh guest cart. Everything else is read-only.
 - Purge the host edge cache / WP Rocket.
 - Brand content is entered per environment. Values entered on dev don't travel
   to live.
+- Showcase products exist only on dev. After the deploy, import them to live
+  and give each one the `showcase` tag (create the tag first if live has none).
 
 ## Troubleshooting
 
