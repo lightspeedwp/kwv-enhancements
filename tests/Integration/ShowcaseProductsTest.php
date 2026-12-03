@@ -247,14 +247,77 @@ final class ShowcaseProductsTest extends TestCase {
 			$blocks[ $name ] = array( array( 'blockName' => $name ) );
 		}
 
-		$blocks['purchase group'] = array(
-			array(
-				'blockName' => 'core/group',
-				'attrs'     => array( 'className' => 'is-style-x ' . ShowcaseProducts::PURCHASE_GROUP_CLASS ),
-			),
+		return $blocks;
+	}
+
+	public function test_purchase_group_becomes_the_unavailable_note_for_showcase_products(): void {
+		$group = array(
+			'blockName' => 'core/group',
+			'attrs'     => array( 'className' => 'is-style-x ' . ShowcaseProducts::PURCHASE_GROUP_CLASS ),
 		);
 
-		return $blocks;
+		$this->in_loop( $this->tagged );
+		$this->assertSame(
+			'<p class="kwv-brand-slide__unavailable">Product Not Available Online</p>',
+			$this->showcase->hide_purchase_blocks( '<div>buy</div>', $group )
+		);
+
+		$this->in_loop( $this->untagged );
+		$this->assertSame( '<div>buy</div>', $this->showcase->hide_purchase_blocks( '<div>buy</div>', $group ) );
+	}
+
+	public function test_unavailable_note_text_is_filterable_and_escaped(): void {
+		$filter = static function () {
+			return 'Buy <b>elsewhere</b>';
+		};
+		add_filter( 'kwv_showcase_unavailable_message', $filter );
+		$this->assertSame( '<p class="kwv-brand-slide__unavailable">Buy &lt;b&gt;elsewhere&lt;/b&gt;</p>', $this->showcase->unavailable_message() );
+		remove_filter( 'kwv_showcase_unavailable_message', $filter );
+
+		add_filter( 'kwv_showcase_unavailable_message', '__return_empty_string' );
+		$this->assertSame( '', $this->showcase->unavailable_message() );
+		remove_filter( 'kwv_showcase_unavailable_message', '__return_empty_string' );
+	}
+
+	/**
+	 * Point the main query at a showcase listing these products.
+	 *
+	 * @param int[] $ids Product IDs on the page.
+	 */
+	private function showcase_of( array $ids ): void {
+		set_query_var( ShowcaseProducts::VIEW_QUERY_VAR, ShowcaseProducts::SHOWCASE_VIEW );
+		$GLOBALS['wp_query']->posts = array_map( 'get_post', $ids );
+	}
+
+	public function test_continue_to_shop_is_dropped_when_nothing_on_the_showcase_is_sold_here(): void {
+		$buttons = array(
+			'blockName' => 'core/buttons',
+			'attrs'     => array( 'className' => ShowcaseProducts::CONTINUE_SHOPPING_CLASS ),
+		);
+
+		$this->showcase_of( array( $this->tagged ) );
+		$this->assertTrue( $this->showcase->nothing_for_sale() );
+		$this->assertSame( '', $this->showcase->hide_purchase_blocks( '<div>shop</div>', $buttons ) );
+
+		// Plain IDs (a `fields => ids` main query) work too.
+		$GLOBALS['wp_query']->posts = array( $this->tagged );
+		$this->assertTrue( $this->showcase->nothing_for_sale() );
+
+		$this->showcase_of( array( $this->tagged, $this->untagged ) );
+		$this->assertFalse( $this->showcase->nothing_for_sale() );
+		$this->assertSame( '<div>shop</div>', $this->showcase->hide_purchase_blocks( '<div>shop</div>', $buttons ) );
+
+		// Other buttons are left alone.
+		$this->showcase_of( array( $this->tagged ) );
+		$this->assertSame( '<div>b</div>', $this->showcase->hide_purchase_blocks( '<div>b</div>', array( 'blockName' => 'core/buttons' ) ) );
+	}
+
+	public function test_continue_to_shop_is_kept_off_the_showcase_and_on_an_empty_one(): void {
+		$GLOBALS['wp_query']->posts = array( get_post( $this->tagged ) );
+		$this->assertFalse( $this->showcase->nothing_for_sale(), 'Not a showcase page.' );
+
+		$this->showcase_of( array() );
+		$this->assertFalse( $this->showcase->nothing_for_sale(), 'No products at all.' );
 	}
 
 	public function test_other_blocks_are_kept_for_showcase_products(): void {

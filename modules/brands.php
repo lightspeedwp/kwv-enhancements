@@ -4,15 +4,18 @@
  *
  * Client change request (Estimate 3439, "KWV - Brand page redesign"). Each
  * WooCommerce Brand (`product_brand` term) gets a "Brand Page Content" SCF field
- * group (acf-json/group_kwv_brands.json): logo, introduction, up to eight award
- * images, a website link and six social links. This module exposes those values
- * to the theme's brand template in three ways:
+ * group (acf-json/group_kwv_brands.json): logo, introduction, award images, the
+ * products shown first, a website link and six social links. This module
+ * exposes those values to the theme's brand template in these ways:
  *
  * - the `kwv/brand` block-binding source, for single values (the brand name,
  *   introduction, logo, website link and each social link);
  * - the dynamic `kwv/brand-awards` block, for the awards row;
  * - a render filter that drops any block bound to an empty brand field, so a
- *   field left blank is simply not shown.
+ *   field left blank is simply not shown;
+ * - on the brand showcase, the products chosen under "Products shown first"
+ *   are moved to the front of the slider, in the order set there. The rest
+ *   keep the query's own order (the theme sorts the showcase by popularity).
  *
  * Values are read as plain term meta (SCF stores a term field under its field
  * name), so the page still renders without SCF active. Presentation — layout,
@@ -49,13 +52,27 @@ class Brands implements Module {
 
 	/**
 	 * The most award images shown for a brand (matches the SCF gallery's max).
+	 * More than the theme fits in one row become a slider (kwv-theme-2026,
+	 * assets/js/brand-slider.js).
 	 */
-	public const MAX_AWARDS = 8;
+	public const MAX_AWARDS = 100;
 
 	/**
 	 * The awards block's directory, relative to the plugin root.
 	 */
 	public const AWARDS_BLOCK_DIR = 'blocks/brand-awards';
+
+	/**
+	 * Field (and term meta) name of the brand's "Products shown first" list.
+	 */
+	public const PRODUCT_ORDER_FIELD = 'kwv_brand_product_order';
+
+	/**
+	 * Query var the theme sets on a brand showcase request, and its value.
+	 * Mirrors Kwv\BrandPage\VIEW_QUERY_VAR and SHOWCASE_ENDPOINT in the theme.
+	 */
+	public const VIEW_QUERY_VAR = 'kwv_brand_view';
+	public const SHOWCASE_VIEW  = 'showcase';
 
 	/**
 	 * Binding keys that hold a link (the website plus the six social platforms).
@@ -70,6 +87,97 @@ class Brands implements Module {
 		add_action( 'init', array( $this, 'register_block' ) );
 		add_filter( 'block_bindings_supported_attributes_core/social-link', array( $this, 'allow_social_link_url' ) );
 		add_filter( 'render_block', array( $this, 'hide_blocks_bound_to_empty_fields' ), 10, 2 );
+		add_filter( 'the_posts', array( $this, 'order_showcase_products' ), 10, 2 );
+		add_filter( 'acf/fields/relationship/query/name=' . self::PRODUCT_ORDER_FIELD, array( $this, 'limit_product_choices' ), 10, 3 );
+	}
+
+	/**
+	 * The products a brand shows first, in the order chosen on the brand.
+	 *
+	 * @param \WP_Term $brand The brand term.
+	 * @return int[] Product IDs.
+	 */
+	public function product_order( \WP_Term $brand ): array {
+
+		$ids = get_term_meta( $brand->term_id, self::PRODUCT_ORDER_FIELD, true );
+		$ids = array_filter( array_map( 'absint', (array) $ids ) );
+
+		return array_values( array_unique( $ids ) );
+	}
+
+	/**
+	 * On a brand showcase, move the brand's "Products shown first" to the
+	 * front, in the order set on the brand. Every other product keeps the
+	 * query's order. Runs on the main query only; the slider's Product
+	 * Collection inherits it. The showcase is not paginated (the theme shows
+	 * the whole range on one page), so reordering the fetched posts is exact.
+	 *
+	 * @param mixed $posts The posts the query found.
+	 * @param mixed $query The query (a WP_Query).
+	 * @return mixed
+	 */
+	public function order_showcase_products( $posts, $query ) {
+
+		if ( ! is_array( $posts ) || count( $posts ) < 2 || ! $query instanceof \WP_Query || ! $query->is_main_query() ) {
+			return $posts;
+		}
+
+		if ( self::SHOWCASE_VIEW !== $query->get( self::VIEW_QUERY_VAR ) ) {
+			return $posts;
+		}
+
+		$brand = $query->get_queried_object();
+		$order = ( $brand instanceof \WP_Term && self::TAXONOMY === $brand->taxonomy ) ? $this->product_order( $brand ) : array();
+
+		if ( ! $order ) {
+			return $posts;
+		}
+
+		$rank  = array_flip( $order );
+		$first = array();
+		$rest  = array();
+
+		foreach ( $posts as $post ) {
+			$id = $post instanceof \WP_Post ? $post->ID : (int) $post;
+
+			if ( isset( $rank[ $id ] ) ) {
+				$first[ $rank[ $id ] ] = $post;
+			} else {
+				$rest[] = $post;
+			}
+		}
+
+		ksort( $first );
+
+		return array_merge( array_values( $first ), $rest );
+	}
+
+	/**
+	 * Offer only the brand's own products in its "Products shown first"
+	 * picker. A brand that is still being created has none yet, so the
+	 * picker is left as SCF built it.
+	 *
+	 * @param array $args    The picker's WP_Query arguments.
+	 * @param array $field   The field.
+	 * @param mixed $post_id SCF's object ID; `term_{ID}` for a term.
+	 * @return array
+	 */
+	public function limit_product_choices( $args, $field, $post_id ) {
+
+		if ( ! is_string( $post_id ) || ! preg_match( '/^term_(\d+)$/', $post_id, $match ) || ! (int) $match[1] ) {
+			return $args;
+		}
+
+		$args              = (array) $args;
+		$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+			array(
+				'taxonomy' => self::TAXONOMY,
+				'field'    => 'term_id',
+				'terms'    => array( (int) $match[1] ),
+			),
+		);
+
+		return $args;
 	}
 
 	/**

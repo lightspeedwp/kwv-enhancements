@@ -128,9 +128,11 @@ final class BrandsTest extends TestCase {
 		$this->assertSame( '', $this->brands->value( $this->brand, 'secret' ) );
 	}
 
-	public function test_awards_keep_order_skip_non_images_and_cap_at_eight(): void {
+	public function test_awards_keep_order_skip_non_images_and_cap_at_the_maximum(): void {
+		$this->assertSame( 100, Brands::MAX_AWARDS, 'Matches the gallery field\'s max in acf-json.' );
+
 		$images = array();
-		for ( $i = 0; $i < 10; $i++ ) {
+		for ( $i = 0; $i < Brands::MAX_AWARDS + 2; $i++ ) {
 			$images[] = $this->image( "award-$i.jpg" );
 		}
 		$stored = $images;
@@ -319,5 +321,164 @@ final class BrandsTest extends TestCase {
 
 		$this->view_brand();
 		$this->assertStringContainsString( 'kwv-brand-awards__item', do_blocks( '<!-- wp:kwv/brand-awards /-->' ) );
+	}
+
+	/**
+	 * A product of the test brand.
+	 *
+	 * @param string $name Product name.
+	 * @return int
+	 */
+	private function brand_product( string $name ): int {
+		$id = self::factory()->post->create(
+			array(
+				'post_type'  => 'product',
+				'post_title' => $name,
+			)
+		);
+		wp_set_object_terms( $id, $this->brand->term_id, Brands::TAXONOMY );
+
+		return $id;
+	}
+
+	/**
+	 * A brand query, optionally the showcase view, made the main query.
+	 *
+	 * @param bool $showcase Whether it carries the showcase view.
+	 * @return \WP_Query
+	 */
+	private function brand_query( bool $showcase = true ): \WP_Query {
+		$args = array(
+			'post_type'      => 'product',
+			Brands::TAXONOMY => $this->brand->slug,
+		);
+
+		if ( $showcase ) {
+			$args[ Brands::VIEW_QUERY_VAR ] = Brands::SHOWCASE_VIEW;
+		}
+
+		$query = new \WP_Query();
+		$query->query( $args );
+		$GLOBALS['wp_the_query'] = $query; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- make it the main query.
+
+		return $query;
+	}
+
+	public function test_product_order_is_the_chosen_ids_once_each(): void {
+		$this->meta( 'product_order', array( '12', 0, 'junk', 7, 12 ) );
+
+		$this->assertSame( array( 12, 7 ), $this->brands->product_order( $this->brand ) );
+	}
+
+	public function test_product_order_is_empty_when_unset(): void {
+		$this->assertSame( array(), $this->brands->product_order( $this->brand ) );
+	}
+
+	public function test_showcase_puts_the_chosen_products_first_in_their_order(): void {
+		$a = $this->brand_product( 'A' );
+		$b = $this->brand_product( 'B' );
+		$c = $this->brand_product( 'C' );
+		$d = $this->brand_product( 'D' );
+
+		// D and B chosen; 999 is not on the page and is ignored.
+		$this->meta( 'product_order', array( $d, 999, $b ) );
+		$query = $this->brand_query();
+		$posts = array_map( 'get_post', array( $a, $b, $c, $d ) );
+
+		$ordered = $this->brands->order_showcase_products( $posts, $query );
+
+		$this->assertSame( array( $d, $b, $a, $c ), wp_list_pluck( $ordered, 'ID' ) );
+	}
+
+	public function test_showcase_order_works_with_id_lists(): void {
+		$a = $this->brand_product( 'A' );
+		$b = $this->brand_product( 'B' );
+		$this->meta( 'product_order', array( $b ) );
+
+		$this->assertSame( array( $b, $a ), $this->brands->order_showcase_products( array( $a, $b ), $this->brand_query() ) );
+	}
+
+	public function test_showcase_order_is_registered_on_the_posts(): void {
+		$this->brands->register();
+
+		$this->assertSame( 10, has_filter( 'the_posts', array( $this->brands, 'order_showcase_products' ) ) );
+		$this->assertSame( 10, has_filter( 'acf/fields/relationship/query/name=' . Brands::PRODUCT_ORDER_FIELD, array( $this->brands, 'limit_product_choices' ) ) );
+	}
+
+	public function test_posts_are_untouched_without_a_chosen_order(): void {
+		$a     = $this->brand_product( 'A' );
+		$b     = $this->brand_product( 'B' );
+		$posts = array_map( 'get_post', array( $a, $b ) );
+
+		$this->assertSame( $posts, $this->brands->order_showcase_products( $posts, $this->brand_query() ) );
+	}
+
+	public function test_posts_are_untouched_off_the_showcase(): void {
+		$a = $this->brand_product( 'A' );
+		$b = $this->brand_product( 'B' );
+		$this->meta( 'product_order', array( $b ) );
+		$posts = array_map( 'get_post', array( $a, $b ) );
+
+		// The brand shop (no showcase view).
+		$this->assertSame( $posts, $this->brands->order_showcase_products( $posts, $this->brand_query( false ) ) );
+
+		// A secondary query on the showcase.
+		$showcase                = $this->brand_query();
+		$GLOBALS['wp_the_query'] = new \WP_Query(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$this->assertSame( $posts, $this->brands->order_showcase_products( $posts, $showcase ) );
+
+		// Not something it can sort.
+		$this->assertSame( 'x', $this->brands->order_showcase_products( 'x', $showcase ) );
+		$this->assertSame( array( $posts[0] ), $this->brands->order_showcase_products( array( $posts[0] ), $this->brand_query() ) );
+		$this->assertSame( $posts, $this->brands->order_showcase_products( $posts, null ) );
+	}
+
+	public function test_posts_are_untouched_when_the_showcase_is_not_a_brand(): void {
+		$a     = $this->brand_product( 'A' );
+		$b     = $this->brand_product( 'B' );
+		$posts = array_map( 'get_post', array( $a, $b ) );
+		$query = new \WP_Query();
+		$query->query(
+			array(
+				'post_type'            => 'product',
+				Brands::VIEW_QUERY_VAR => Brands::SHOWCASE_VIEW,
+			)
+		);
+		$GLOBALS['wp_the_query'] = $query; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		$this->assertSame( $posts, $this->brands->order_showcase_products( $posts, $query ) );
+	}
+
+	public function test_product_picker_offers_only_the_brands_products(): void {
+		$args = $this->brands->limit_product_choices( array( 'post_type' => array( 'product' ) ), array(), 'term_' . $this->brand->term_id );
+
+		$this->assertSame( array( 'product' ), $args['post_type'] );
+		$this->assertSame(
+			array(
+				array(
+					'taxonomy' => Brands::TAXONOMY,
+					'field'    => 'term_id',
+					'terms'    => array( $this->brand->term_id ),
+				),
+			),
+			$args['tax_query']
+		);
+	}
+
+	/**
+	 * @dataProvider unscoped_picker_ids
+	 *
+	 * @param mixed $post_id SCF's object ID.
+	 */
+	public function test_product_picker_is_left_alone_without_a_saved_brand( $post_id ): void {
+		$this->assertSame( array( 'a' => 1 ), $this->brands->limit_product_choices( array( 'a' => 1 ), array(), $post_id ) );
+	}
+
+	public function unscoped_picker_ids(): array {
+		return array(
+			'new brand' => array( 'term_0' ),
+			'a post'    => array( 42 ),
+			'other'     => array( 'user_3' ),
+		);
 	}
 }

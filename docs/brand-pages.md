@@ -52,7 +52,8 @@ switched off (only the admin UI disappears).
 |---|---|---|
 | Brand logo | `kwv_brand_logo` | attachment ID |
 | Brand introduction | `kwv_brand_intro` | plain text (textarea, line breaks kept) |
-| Awards & accolades | `kwv_brand_awards` | serialised array of attachment IDs (gallery, max 8) |
+| Awards & accolades | `kwv_brand_awards` | serialised array of attachment IDs (gallery, max 100) |
+| Products shown first | `kwv_brand_product_order` | serialised array of product IDs (relationship, in the chosen order) |
 | Brand website link | `kwv_brand_website` | URL |
 | Facebook … LinkedIn | `kwv_brand_{facebook,instagram,x,youtube,tiktok,linkedin}` | URL |
 
@@ -65,7 +66,7 @@ categories.
 
 ### `modules/brands.php` — the `Brands` module
 
-Registered in `modules/plugin.php` like every other module. It does four things:
+Registered in `modules/plugin.php` like every other module. It does five things:
 
 1. **`kwv/brand` block-binding source.** Blocks ask for a value with
    `{"source":"kwv/brand","args":{"key":"…"}}`. `Brands::value()` normalises it:
@@ -87,7 +88,15 @@ Registered in `modules/plugin.php` like every other module. It does four things:
    `do_blocks()`, so the theme styles apply. It renders nothing when there are no
    awards, and shows an editor-only note in the Site Editor (ServerSideRender).
    Each image's Alt Text is its accessible name. The wrapper is a labelled
-   `role="group"`.
+   `role="group"`. Up to `Brands::MAX_AWARDS` (100) are rendered; the theme's
+   `brand-slider.js` turns a row of more than six into a slider with arrows.
+5. **Showcase product order.** A `the_posts` filter on the showcase's main
+   query moves the brand's "Products shown first" to the front, in the order
+   set on the brand; the others keep the query's order (popularity, set by the
+   theme). The picker only offers the brand's own products
+   (`acf/fields/relationship/query`). Menu order is not used: WooCommerce's
+   drag-and-drop "Sorting" renumbers every product on the site, so it can't
+   mean "no order chosen".
 
 ### `modules/showcase-products.php` — showcase-only products
 
@@ -96,8 +105,13 @@ product **`showcase`** (an ordinary product tag) and it:
 
 - shows on its brand showcase slider with no price, no Add to Cart and no stock
   line (the blocks in `ShowcaseProducts::PURCHASE_BLOCKS` render nothing, and
-  the slide's `.kwv-brand-slide__purchase` group is dropped whole, so no gap is
-  left). The brand's website link on the page is where visitors buy it;
+  the slide's `.kwv-brand-slide__purchase` group is replaced whole by a
+  "Product Not Available Online" note, `.kwv-brand-slide__unavailable`; filter
+  `kwv_showcase_unavailable_message` changes or blanks the text). The brand's
+  website link on the page is where visitors buy it;
+- hides the page's "Continue to Shop" button (`.kwv-continue-shopping`): the
+  plugin drops it when every product on the showcase is a showcase product, and
+  the theme's slider script hides it while a slide with the note is on screen;
 - is left out of every other front-end product listing through
   `pre_get_posts`: the Shop, category, tag and brand-shop archives, search,
   Product Collection blocks and the Store API. Advanced Woo Search is covered by
@@ -119,8 +133,9 @@ recognised by the theme's `kwv_brand_view=showcase` query var.
 - `templates/taxonomy-product_brand.html` inserts `kwv/woo-brand-archive`. Shop
   and category archives still use `kwv/woo-product-archive` and are unchanged.
 - The Product Collection has `inherit: true`, so it shows exactly the main brand
-  query. Order is therefore the shop's default sorting (WooCommerce →
-  Customizer → Product Catalog → Default product sorting; **Popularity** on dev).
+  query. `inc/brand-page.php` sorts the showcase by **popularity** whatever the
+  shop's default sorting is, and the plugin then moves the brand's "Products
+  shown first" to the front (see the Brands module above).
   `inc/brand-page.php` raises `loop_shop_per_page` to 100 on brand archives, so
   the whole range is one slider and there is no pagination.
 - Draft and catalogue-hidden products drop out because that is how the main

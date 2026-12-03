@@ -48,6 +48,8 @@ final class PluginHooks {
 		'init | Brands::register_block'                    => array( 10, 1 ),
 		'block_bindings_supported_attributes_core/social-link | Brands::allow_social_link_url' => array( 10, 1 ),
 		'render_block | Brands::hide_blocks_bound_to_empty_fields' => array( 10, 2 ),
+		'the_posts | Brands::order_showcase_products'      => array( 10, 2 ),
+		'acf/fields/relationship/query/name=kwv_brand_product_order | Brands::limit_product_choices' => array( 10, 3 ),
 		'pre_get_posts | ShowcaseProducts::exclude_from_listings' => array( 20, 1 ),
 		'woocommerce_is_purchasable | ShowcaseProducts::filter_purchasable' => array( 10, 2 ),
 		'woocommerce_variation_is_purchasable | ShowcaseProducts::filter_purchasable' => array( 10, 2 ),

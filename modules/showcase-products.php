@@ -8,8 +8,11 @@
  *
  * - appears on its brand showcase slider (`/brand/{brand}/showcase/`, owned
  *   by the kwv-theme-2026 theme, inc/brand-page.php) with no price, no Add to
- *   Cart button and no stock line. The brand's website link on that page is
- *   where visitors buy it;
+ *   Cart button and no stock line, and "Product Not Available Online" in their
+ *   place. The brand's website link on that page is where visitors buy it.
+ *   When every product on the showcase is a showcase product, the page's
+ *   "Continue to Shop" button is dropped too (the theme's slider script hides
+ *   it per slide when only some are);
  * - is left out of every other product listing: the Shop, category and tag
  *   archives, the brand shop grid (`/brand/{brand}/`), site search, the
  *   Advanced Woo Search dropdown, Product Collection blocks (related, new,
@@ -75,6 +78,19 @@ class ShowcaseProducts implements Module {
 	 * product, so its empty wrapper leaves no gap in the slide.
 	 */
 	public const PURCHASE_GROUP_CLASS = 'kwv-brand-slide__purchase';
+
+	/**
+	 * Class of the message shown in place of the purchase group. The theme's
+	 * slider script (assets/js/brand-slider.js) looks for it to hide "Continue
+	 * to Shop" while a showcase product is on screen.
+	 */
+	public const UNAVAILABLE_CLASS = 'kwv-brand-slide__unavailable';
+
+	/**
+	 * Class of the showcase page's "Continue to Shop" buttons
+	 * (kwv-theme-2026, patterns/woo-brand-archive.php).
+	 */
+	public const CONTINUE_SHOPPING_CLASS = 'kwv-continue-shopping';
 
 	/**
 	 * IDs of the showcase products, cached for the request.
@@ -311,7 +327,9 @@ class ShowcaseProducts implements Module {
 	 *
 	 * The product comes from the loop (each Product Collection slide sets the
 	 * global post), so this works however KWV arranges the slide in the Site
-	 * Editor. The theme's "Price And Add To Cart" group is dropped whole.
+	 * Editor. The theme's "Price And Add To Cart" group is replaced whole by
+	 * the "not available online" message. On a showcase page where no product
+	 * is sold here, "Continue to Shop" is dropped.
 	 *
 	 * @param string $block_content The rendered block.
 	 * @param array  $block         The parsed block.
@@ -325,23 +343,73 @@ class ShowcaseProducts implements Module {
 			return $this->is_showcase( (int) get_the_ID() ) ? '' : $block_content;
 		}
 
-		if ( 'core/group' === $name && $this->is_purchase_group( $block ) ) {
-			return $this->is_showcase( (int) get_the_ID() ) ? '' : $block_content;
+		if ( 'core/group' === $name && $this->has_class( $block, self::PURCHASE_GROUP_CLASS ) ) {
+			return $this->is_showcase( (int) get_the_ID() ) ? $this->unavailable_message() : $block_content;
+		}
+
+		if ( 'core/buttons' === $name && $this->has_class( $block, self::CONTINUE_SHOPPING_CLASS ) && $this->nothing_for_sale() ) {
+			return '';
 		}
 
 		return $block_content;
 	}
 
 	/**
-	 * Whether a parsed block is the slide's "Price And Add To Cart" group.
+	 * The note shown on a showcase product's slide instead of its price and
+	 * Add to Cart button.
 	 *
-	 * @param array $block The parsed block.
+	 * @return string Paragraph markup, or '' when the filter blanks the text.
+	 */
+	public function unavailable_message(): string {
+
+		/**
+		 * Filters the note shown on a showcase product's slide. Return an empty
+		 * string to show nothing.
+		 *
+		 * @param string $message The note's text.
+		 */
+		$message = (string) apply_filters( 'kwv_showcase_unavailable_message', __( 'Product Not Available Online', 'kwv-enhancements' ) );
+
+		if ( '' === trim( $message ) ) {
+			return '';
+		}
+
+		return sprintf( '<p class="%1$s">%2$s</p>', esc_attr( self::UNAVAILABLE_CLASS ), esc_html( $message ) );
+	}
+
+	/**
+	 * Whether this is a showcase page on which no product is sold here: every
+	 * product in the main query is a showcase product.
+	 *
 	 * @return bool
 	 */
-	private function is_purchase_group( array $block ): bool {
+	public function nothing_for_sale(): bool {
+		global $wp_query;
+
+		if ( ! $this->is_showcase_request() || empty( $wp_query->posts ) ) {
+			return false;
+		}
+
+		foreach ( $wp_query->posts as $post ) {
+			if ( ! $this->is_showcase( $post instanceof \WP_Post ? $post->ID : (int) $post ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Whether a parsed block carries a class in its Additional CSS classes.
+	 *
+	 * @param array  $block      The parsed block.
+	 * @param string $class_name The class to look for.
+	 * @return bool
+	 */
+	private function has_class( array $block, string $class_name ): bool {
 		$classes = isset( $block['attrs']['className'] ) ? (string) $block['attrs']['className'] : '';
 
-		return in_array( self::PURCHASE_GROUP_CLASS, preg_split( '/\s+/', $classes ), true );
+		return in_array( $class_name, preg_split( '/\s+/', $classes ), true );
 	}
 
 	/**
