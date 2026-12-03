@@ -153,9 +153,14 @@ class Brands implements Module {
 	}
 
 	/**
-	 * Offer only the brand's own products in its "Products shown first"
-	 * picker. A brand that is still being created has none yet, so the
-	 * picker is left as SCF built it.
+	 * Offer the brand's own products, all of them, in its "Products shown
+	 * first" picker.
+	 *
+	 * The picker loads over admin-ajax, which the ShowcaseProducts module
+	 * filters like any front-end listing, so `showcase`-tagged products would
+	 * be missing. The query is marked as a showcase query (the one thing that
+	 * module leaves alone) so they are offered too. A brand that is still being
+	 * created has no products yet, so its picker is not limited to it.
 	 *
 	 * @param array $args    The picker's WP_Query arguments.
 	 * @param array $field   The field.
@@ -164,11 +169,13 @@ class Brands implements Module {
 	 */
 	public function limit_product_choices( $args, $field, $post_id ) {
 
+		$args                         = (array) $args;
+		$args[ self::VIEW_QUERY_VAR ] = self::SHOWCASE_VIEW;
+
 		if ( ! is_string( $post_id ) || ! preg_match( '/^term_(\d+)$/', $post_id, $match ) || ! (int) $match[1] ) {
 			return $args;
 		}
 
-		$args              = (array) $args;
 		$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 			array(
 				'taxonomy' => self::TAXONOMY,
@@ -194,7 +201,8 @@ class Brands implements Module {
 	public function register_source(): void {
 
 		if ( ! function_exists( 'register_block_bindings_source' ) ) {
-			return; // WordPress < 6.5.
+			return;
+			// WordPress < 6.5.
 		}
 
 		register_block_bindings_source(

@@ -453,6 +453,7 @@ final class BrandsTest extends TestCase {
 		$args = $this->brands->limit_product_choices( array( 'post_type' => array( 'product' ) ), array(), 'term_' . $this->brand->term_id );
 
 		$this->assertSame( array( 'product' ), $args['post_type'] );
+		$this->assertSame( Brands::SHOWCASE_VIEW, $args[ Brands::VIEW_QUERY_VAR ] );
 		$this->assertSame(
 			array(
 				array(
@@ -470,8 +471,46 @@ final class BrandsTest extends TestCase {
 	 *
 	 * @param mixed $post_id SCF's object ID.
 	 */
-	public function test_product_picker_is_left_alone_without_a_saved_brand( $post_id ): void {
-		$this->assertSame( array( 'a' => 1 ), $this->brands->limit_product_choices( array( 'a' => 1 ), array(), $post_id ) );
+	public function test_product_picker_is_not_limited_to_a_brand_without_a_saved_brand( $post_id ): void {
+		$this->assertSame(
+			array(
+				'a'                    => 1,
+				Brands::VIEW_QUERY_VAR => Brands::SHOWCASE_VIEW,
+			),
+			$this->brands->limit_product_choices( array( 'a' => 1 ), array(), $post_id )
+		);
+	}
+
+	public function test_product_picker_offers_showcase_only_products(): void {
+		$sold     = $this->brand_product( 'Sold here' );
+		$showcase = $this->brand_product( 'Brand site only' );
+		wp_set_object_terms( $showcase, \KWV\Enhancements\ShowcaseProducts::TAG, \KWV\Enhancements\ShowcaseProducts::TAG_TAXONOMY );
+
+		// The picker's request: admin-ajax, where the showcase module filters.
+		set_current_screen( 'edit-product_brand' );
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		$module = new \KWV\Enhancements\ShowcaseProducts();
+		add_action( 'pre_get_posts', array( $module, 'exclude_from_listings' ), 20 );
+
+		try {
+			$args = $this->brands->limit_product_choices(
+				array(
+					'post_type' => 'product',
+					'fields'    => 'ids',
+					'orderby'   => 'ID',
+					'order'     => 'ASC',
+				),
+				array(),
+				'term_' . $this->brand->term_id
+			);
+			$ids  = array_map( 'intval', ( new \WP_Query( $args ) )->posts );
+		} finally {
+			remove_action( 'pre_get_posts', array( $module, 'exclude_from_listings' ), 20 );
+			remove_filter( 'wp_doing_ajax', '__return_true' );
+			set_current_screen( 'front' );
+		}
+
+		$this->assertSame( array( $sold, $showcase ), $ids );
 	}
 
 	public function unscoped_picker_ids(): array {
