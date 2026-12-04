@@ -95,7 +95,7 @@ final class ShowcaseProductsTest extends TestCase {
 		wp_delete_term( (int) get_term_by( 'slug', ShowcaseProducts::TAG, ShowcaseProducts::TAG_TAXONOMY )->term_id, ShowcaseProducts::TAG_TAXONOMY );
 
 		$this->assertSame( array(), $this->showcase->ids() );
-		$this->assertSame( array( $this->tagged, $this->untagged ), $this->query() );
+		$this->assertSame( array( $this->tagged, $this->untagged ), $this->query(), 'With no showcase tag, no product is left out of listings.' );
 	}
 
 	public function test_reset_cache_picks_up_new_tags(): void {
@@ -200,8 +200,9 @@ final class ShowcaseProductsTest extends TestCase {
 	}
 
 	public function test_non_query_argument_is_ignored(): void {
+		// pre_get_posts can be fired with something other than a WP_Query; it must not error.
+		$this->expectNotToPerformAssertions();
 		$this->showcase->exclude_from_listings( null );
-		$this->addToAssertionCount( 1 );
 	}
 
 	public function test_showcase_products_are_not_purchasable_and_show_no_price(): void {
@@ -225,8 +226,18 @@ final class ShowcaseProductsTest extends TestCase {
 	}
 
 	public function test_advanced_woo_search_excludes_showcase_products(): void {
-		$this->assertSame( array( 7, $this->tagged ), $this->showcase->exclude_from_search( array( 7 ) ) );
-		$this->assertSame( array( $this->tagged ), $this->showcase->exclude_from_search( array( $this->tagged ) ) );
+		$excluded_elsewhere = 7; // An ID another plugin or setting already excludes.
+
+		$this->assertSame(
+			array( $excluded_elsewhere, $this->tagged ),
+			$this->showcase->exclude_from_search( array( $excluded_elsewhere ) ),
+			'Showcase products are added to the existing exclusions, which are kept.'
+		);
+		$this->assertSame(
+			array( $this->tagged ),
+			$this->showcase->exclude_from_search( array( $this->tagged ) ),
+			'A showcase product already excluded is not added twice.'
+		);
 	}
 
 	/**
@@ -312,7 +323,7 @@ final class ShowcaseProductsTest extends TestCase {
 		$this->assertSame( '<div>b</div>', $this->showcase->hide_purchase_blocks( '<div>b</div>', array( 'blockName' => 'core/buttons' ) ) );
 	}
 
-	public function test_continue_to_shop_is_kept_off_the_showcase_and_on_an_empty_one(): void {
+	public function test_continue_to_shop_stays_on_other_pages_and_on_an_empty_showcase(): void {
 		$GLOBALS['wp_query']->posts = array( get_post( $this->tagged ) );
 		$this->assertFalse( $this->showcase->nothing_for_sale(), 'Not a showcase page.' );
 

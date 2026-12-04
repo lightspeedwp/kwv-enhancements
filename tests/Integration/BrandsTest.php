@@ -367,7 +367,11 @@ final class BrandsTest extends TestCase {
 	public function test_product_order_is_the_chosen_ids_once_each(): void {
 		$this->meta( 'product_order', array( '12', 0, 'junk', 7, 12 ) );
 
-		$this->assertSame( array( 12, 7 ), $this->brands->product_order( $this->brand ) );
+		$this->assertSame(
+			array( 12, 7 ),
+			$this->brands->product_order( $this->brand ),
+			'IDs become integers, zero and non-numeric values are dropped, and a repeated ID keeps its first place.'
+		);
 	}
 
 	public function test_product_order_is_empty_when_unset(): void {
@@ -419,18 +423,15 @@ final class BrandsTest extends TestCase {
 		$this->meta( 'product_order', array( $b ) );
 		$posts = array_map( 'get_post', array( $a, $b ) );
 
-		// The brand shop (no showcase view).
-		$this->assertSame( $posts, $this->brands->order_showcase_products( $posts, $this->brand_query( false ) ) );
+		$this->assertSame( $posts, $this->brands->order_showcase_products( $posts, $this->brand_query( false ) ), 'The brand shop (no showcase view) keeps its own order.' );
 
-		// A secondary query on the showcase.
 		$showcase                = $this->brand_query();
 		$GLOBALS['wp_the_query'] = new \WP_Query(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-		$this->assertSame( $posts, $this->brands->order_showcase_products( $posts, $showcase ) );
+		$this->assertSame( $posts, $this->brands->order_showcase_products( $posts, $showcase ), 'A secondary query on the showcase is not reordered.' );
 
-		// Not something it can sort.
-		$this->assertSame( 'x', $this->brands->order_showcase_products( 'x', $showcase ) );
-		$this->assertSame( array( $posts[0] ), $this->brands->order_showcase_products( array( $posts[0] ), $this->brand_query() ) );
-		$this->assertSame( $posts, $this->brands->order_showcase_products( $posts, null ) );
+		$this->assertSame( 'x', $this->brands->order_showcase_products( 'x', $showcase ), 'A value that is not a list is passed through.' );
+		$this->assertSame( array( $posts[0] ), $this->brands->order_showcase_products( array( $posts[0] ), $this->brand_query() ), 'A single post has nothing to reorder.' );
+		$this->assertSame( $posts, $this->brands->order_showcase_products( $posts, null ), 'Without a query there is nothing to check, so nothing changes.' );
 	}
 
 	public function test_posts_are_untouched_when_the_showcase_is_not_a_brand(): void {
