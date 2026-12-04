@@ -1,5 +1,6 @@
 {
 	"name": "kwv-enhancements",
+	"version": "1.2.0",
 	"private": true,
 	"license": "GPL-2.0-or-later",
 	"description": "KWV Enhancements plugin. Node tooling only (unit tests, lint): the plugin's scripts ship as plain browser JS with no build step.",
