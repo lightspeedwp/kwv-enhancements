@@ -3,7 +3,7 @@
  * Plugin Name: KWV Enhancements
  * Plugin URI: https://kwv.co.za
  * Description: Site-specific enhancements and content fixes for the KWV 2026 site — functionality that must survive a theme switch. Ships as modules: Careers (the kwv_career job post type, the jobs-board modal, and its Gravity Forms application form) and Events (the kwv_event post type, its Brand taxonomy, the dynamic booking-form dropdowns, and the "Accommodation nearby" block).
- * Version: 1.1.0
+ * Version: 1.2.0
  * Author: LightSpeed
  * Author URI: https://lightspeedwp.agency
  * License: GPL-2.0-or-later
@@ -35,7 +35,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KWV_ENH_VERSION', '1.1.0' );
+define( 'KWV_ENH_VERSION', '1.2.0' );
 define( 'KWV_ENH_FILE', __FILE__ );
 define( 'KWV_ENH_DIR', plugin_dir_path( __FILE__ ) );
 define( 'KWV_ENH_URL', plugin_dir_url( __FILE__ ) );
