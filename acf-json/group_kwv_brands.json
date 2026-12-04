@@ -53,7 +53,7 @@
 			"name": "kwv_brand_awards",
 			"aria-label": "",
 			"type": "gallery",
-			"instructions": "Optional. Up to 8 award or medal images, shown in a row under the introduction in the order set here. Add a short description of each award as the image's Alt Text in the media library. Leave empty to show no awards.",
+			"instructions": "Optional. Up to 100 award or medal images, shown in the order set here. More than 6 are shown as a slider with arrows. Add a short description of each award as the image's Alt Text in the media library. Leave empty to show no awards.",
 			"required": 0,
 			"conditional_logic": 0,
 			"wrapper": {
@@ -64,7 +64,7 @@
 			"return_format": "id",
 			"library": "all",
 			"min": "",
-			"max": 8,
+			"max": 100,
 			"min_width": "",
 			"min_height": "",
 			"min_size": "",
@@ -74,6 +74,39 @@
 			"mime_types": "",
 			"insert": "append",
 			"preview_size": "thumbnail"
+		},
+		{
+			"key": "field_kwv_brand_product_order",
+			"label": "Products shown first",
+			"name": "kwv_brand_product_order",
+			"aria-label": "",
+			"type": "relationship",
+			"instructions": "Optional. Choose the brand's flagship products and drag them into the order they should appear on the brand showcase slider. They are shown first, in this order; the brand's other products follow, most popular first. Leave empty to show every product by popularity.",
+			"required": 0,
+			"conditional_logic": 0,
+			"wrapper": {
+				"width": "",
+				"class": "",
+				"id": ""
+			},
+			"post_type": [
+				"product"
+			],
+			"post_status": [
+				"publish"
+			],
+			"taxonomy": "",
+			"filters": [
+				"search"
+			],
+			"return_format": "id",
+			"min": "",
+			"max": "",
+			"elements": [
+				"featured_image"
+			],
+			"bidirectional": 0,
+			"bidirectional_target": []
 		},
 		{
 			"key": "field_kwv_brand_website",
@@ -213,5 +246,5 @@
 	"active": true,
 	"description": "Content for the brand pages (/brand/…): logo, introduction, awards, website and social links. Managed as code in the KWV Enhancements plugin's /acf-json directory.",
 	"show_in_rest": 0,
-	"modified": 1794467762
+	"modified": 1796285567
 }

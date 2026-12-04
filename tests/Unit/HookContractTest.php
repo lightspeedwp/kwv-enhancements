@@ -30,6 +30,7 @@ use KWV\Enhancements\Tests\Support\PluginHooks;
  * @covers \KWV\Enhancements\BookingForm
  * @covers \KWV\Enhancements\EventAccommodation
  * @covers \KWV\Enhancements\Brands
+ * @covers \KWV\Enhancements\ShowcaseProducts
  * @covers \KWV\Enhancements\WinemakersClub
  * @covers \KWV\Enhancements\PayflexConfigurationCache
  */

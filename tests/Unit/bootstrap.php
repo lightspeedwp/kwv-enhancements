@@ -41,6 +41,7 @@ foreach ( array(
 	'events-booking-form',
 	'event-accommodation',
 	'brands',
+	'showcase-products',
 	'winemakers-club',
 	'payflex-configuration-cache',
 	'plugin',

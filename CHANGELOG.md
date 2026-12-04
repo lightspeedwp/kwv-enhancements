@@ -7,6 +7,33 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added (Neo's final brand showcase feedback, 2026-12-03)
+
+- **"Products shown first" on each Brand.** A new relationship field (`kwv_brand_product_order`) in the
+  Brand Page Content group. KWV pick a brand's flagship products and drag them into order. On the
+  brand showcase they come first, in that order; the other products follow by popularity (sorted by
+  the theme). The picker offers only that brand's products. `Brands::order_showcase_products()` and
+  `Brands::limit_product_choices()`.
+- **"Product Not Available Online" on showcase products.** The slide's price and Add to Cart group is
+  replaced by this note (`.kwv-brand-slide__unavailable`). Filter `kwv_showcase_unavailable_message`
+  changes the text or, returning '', removes it.
+- **"Continue to Shop" is removed when nothing on a showcase is sold online.** The theme's slider
+  script hides it per product when only some are.
+
+### Changed (Neo's final brand showcase feedback, 2026-12-03)
+
+- **Up to 100 awards per brand** (was 8): the gallery field's max and `Brands::MAX_AWARDS`. The theme
+  shows more than six as a slider.
+
+### Added (showcase products, 2026-11-30)
+
+- **Showcase-only products.** A product tagged `showcase` appears on its brand showcase slider
+  without its price, Add to Cart button or stock line, and is hidden from the Shop, category and
+  brand-shop archives, search (including Advanced Woo Search), Product Collection blocks, related
+  products and the Store API. It can't be bought (not purchasable, no price shown), and its product
+  page always redirects to its brand showcase. New `ShowcaseProducts` module
+  (`modules/showcase-products.php`), with integration tests. See `docs/brand-pages.md`.
+
 ### Added (JS test foundation, 2026-11-12)
 
 - **Unit tests** for `assets/careers-modal.js` and the editor scripts in `blocks/` with Vitest and jsdom: 26 cases, 100% coverage, and the run fails below 80%. Tests only; the scripts ship unchanged. See `tests/js/README.md`.
