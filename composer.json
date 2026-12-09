@@ -8,7 +8,7 @@
 	},
 	"require-dev": {
 		"brain/monkey": "^2.7",
-		"infection/infection": "^0.32.6",
+		"infection/infection": "^0.35.0",
 		"mockery/mockery": "^1.6",
 		"php-parallel-lint/php-parallel-lint": "^1.4",
 		"php-stubs/woocommerce-stubs": "^11.3",
