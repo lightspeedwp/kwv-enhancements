@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PHP_VERSION: '8.2'
+  PHP_VERSION: '8.4'
   WOOCOMMERCE_VERSION: '10.9.1'
   SCF_VERSION: '6.9.1'
 
