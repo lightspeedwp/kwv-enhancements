@@ -11,7 +11,7 @@
 		"infection/infection": "^0.32.6",
 		"mockery/mockery": "^1.6",
 		"php-parallel-lint/php-parallel-lint": "^1.4",
-		"php-stubs/woocommerce-stubs": "^10.9",
+		"php-stubs/woocommerce-stubs": "^11.3",
 		"phpstan/extension-installer": "^1.4",
 		"phpstan/phpstan": "^2.1",
 		"phpunit/phpcov": "^8.2",
