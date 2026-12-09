@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b3a9e6fd18ba678d22bd7a5755a21dfb",
+    "content-hash": "283ece05afae91774e0c1ba6fbb2ac6d",
     "packages": [],
     "packages-dev": [
         {
@@ -5405,7 +5405,7 @@
         },
         {
             "name": "wp-phpunit/wp-phpunit",
-            "version": "7.1.3",
+            "version": "7.1.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/wp-phpunit/wp-phpunit.git",
@@ -5449,7 +5449,8 @@
                 "issues": "https://github.com/wp-phpunit/issues",
                 "source": "https://github.com/wp-phpunit/wp-phpunit"
             },
-            "time": "2026-08-20T00:59:59+00:00"
+            "time": "2026-08-20T00:59:59+00:00",
+            "published-time": "2026-12-05T09:25:40+00:00"
         },
         {
             "name": "yoast/phpunit-polyfills",
@@ -5527,5 +5528,5 @@
     "platform-overrides": {
         "php": "8.2"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
