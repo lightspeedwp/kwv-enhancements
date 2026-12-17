@@ -1,0 +1,53 @@
+{
+	"key": "group_kwv_product_awards",
+	"title": "Product Awards",
+	"fields": [
+		{
+			"key": "field_kwv_product_awards",
+			"label": "Awards & accolades",
+			"name": "kwv_product_awards",
+			"aria-label": "",
+			"type": "gallery",
+			"instructions": "Optional. Up to 100 award or medal images for this product, shown in the order set here on the brand showcase (/brand/…/showcase/): under Product Detail on mobile and tablet, beside the social links on desktop. More than 6 are shown as a slider with arrows. Add a short description of each award as the image's Alt Text in the media library. Leave empty to show no awards.",
+			"required": 0,
+			"conditional_logic": 0,
+			"wrapper": {
+				"width": "",
+				"class": "",
+				"id": ""
+			},
+			"return_format": "id",
+			"library": "all",
+			"min": "",
+			"max": 100,
+			"min_width": "",
+			"min_height": "",
+			"min_size": "",
+			"max_width": "",
+			"max_height": "",
+			"max_size": "",
+			"mime_types": "",
+			"insert": "append",
+			"preview_size": "thumbnail"
+		}
+	],
+	"location": [
+		[
+			{
+				"param": "post_type",
+				"operator": "==",
+				"value": "product"
+			}
+		]
+	],
+	"menu_order": 10,
+	"position": "normal",
+	"style": "default",
+	"label_placement": "top",
+	"instruction_placement": "label",
+	"hide_on_screen": "",
+	"active": true,
+	"description": "Award and medal images for a product, shown on its brand showcase slide by the kwv/brand-awards block. Managed as code in the KWV Enhancements plugin's /acf-json directory.",
+	"show_in_rest": 1,
+	"modified": 1797514841
+}

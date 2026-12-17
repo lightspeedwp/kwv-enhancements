@@ -22,13 +22,13 @@ use KWV\Enhancements\EventAccommodation;
  */
 final class EditorPlaceholderTest extends TestCase {
 
-	public function test_brand_awards_placeholder(): void {
+	public function test_product_awards_placeholder(): void {
 		define( 'REST_REQUEST', true );
 
 		$html = ( new Brands() )->render_awards();
 
 		$this->assertStringContainsString( 'kwv-brand-awards is-placeholder', $html );
-		$this->assertStringContainsString( '<strong>Brand awards</strong>', $html );
+		$this->assertStringContainsString( '<strong>Product awards</strong>', $html );
 	}
 
 	public function test_event_accommodation_placeholder(): void {
