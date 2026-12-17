@@ -10,7 +10,8 @@ use KWV\Enhancements\Tests\Support\Snapshots;
 
 /**
  * Brand page content: the kwv/brand source, the empty-field render filter and
- * the kwv/brand-awards block (docs/brand-pages.md).
+ * the kwv/brand-awards block, which shows the awards of the product it sits in
+ * (docs/brand-pages.md).
  *
  * @covers \KWV\Enhancements\Brands
  */
@@ -44,6 +45,38 @@ final class BrandsTest extends TestCase {
 
 	private function view_brand(): void {
 		$this->go_to( get_term_link( $this->brand ) );
+	}
+
+	/**
+	 * A product of the test brand with these award images stored.
+	 *
+	 * @param mixed $awards The stored gallery value.
+	 * @return int
+	 */
+	private function product_with_awards( $awards ): int {
+		$id = $this->brand_product( 'Awarded' );
+		update_post_meta( $id, Brands::PRODUCT_AWARDS_FIELD, $awards );
+
+		return $id;
+	}
+
+	/**
+	 * Render the awards block as a product loop does: with the product's ID
+	 * and post type as block context.
+	 *
+	 * @param int $product_id The product.
+	 * @return string
+	 */
+	private function render_in_loop( int $product_id ): string {
+		$parsed = parse_blocks( '<!-- wp:kwv/brand-awards /-->' )[0];
+
+		return ( new \WP_Block(
+			$parsed,
+			array(
+				'postId'   => $product_id,
+				'postType' => 'product',
+			)
+		) )->render();
 	}
 
 	public function test_woocommerce_brands_taxonomy_exists(): void {
@@ -137,13 +170,39 @@ final class BrandsTest extends TestCase {
 		}
 		$stored = $images;
 		array_splice( $stored, 1, 0, array( $this->pdf(), 0, 'junk' ) );
-		$this->meta( 'awards', $stored );
+		$product = $this->product_with_awards( $stored );
 
-		$this->assertSame( array_slice( $images, 0, Brands::MAX_AWARDS ), $this->brands->awards( $this->brand ) );
+		$this->assertSame( array_slice( $images, 0, Brands::MAX_AWARDS ), $this->brands->awards( $product ) );
 	}
 
-	public function test_awards_empty_when_unset(): void {
-		$this->assertSame( array(), $this->brands->awards( $this->brand ) );
+	public function test_awards_empty_when_unset_or_no_product(): void {
+		$this->assertSame( array(), $this->brands->awards( $this->brand_product( 'Plain' ) ) );
+		$this->assertSame( array(), $this->brands->awards( 0 ) );
+	}
+
+	public function test_awards_are_no_longer_read_from_the_brand(): void {
+		$this->meta( 'awards', array( $this->image() ) );
+		$product = $this->brand_product( 'Plain' );
+
+		$this->assertSame( array(), $this->brands->awards( $product ) );
+		$this->assertSame( '', trim( $this->render_in_loop( $product ) ) );
+	}
+
+	public function test_context_product_id_prefers_block_context_then_the_current_product(): void {
+		$product = $this->brand_product( 'Ctx' );
+		$parsed  = parse_blocks( '<!-- wp:kwv/brand-awards /-->' )[0];
+
+		$this->assertSame( $product, $this->brands->context_product_id( new \WP_Block( $parsed, array( 'postId' => $product ) ) ) );
+
+		$this->go_to( get_permalink( $product ) );
+		$this->assertSame( $product, $this->brands->context_product_id() );
+
+		$post = self::factory()->post->create();
+		$this->assertSame( 0, $this->brands->context_product_id( new \WP_Block( $parsed, array( 'postId' => $post ) ) ), 'Not a product.' );
+
+		$this->go_to( home_url( '/' ) );
+		$GLOBALS['post'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- no current post.
+		$this->assertSame( 0, $this->brands->context_product_id() );
 	}
 
 	public function test_binding_is_null_off_brand_pages_and_without_a_key(): void {
@@ -238,12 +297,12 @@ final class BrandsTest extends TestCase {
 	}
 
 	public function test_awards_block_renders_each_image_in_a_labelled_group(): void {
-		$first  = $this->image( 'a.jpg', 'Gold medal' );
-		$second = $this->image( 'b.jpg' );
-		$this->meta( 'awards', array( $first, $second ) );
+		$first   = $this->image( 'a.jpg', 'Gold medal' );
+		$second  = $this->image( 'b.jpg' );
+		$product = $this->product_with_awards( array( $first, $second ) );
 		$this->view_brand();
 
-		$html = do_blocks( '<!-- wp:kwv/brand-awards /-->' );
+		$html = $this->render_in_loop( $product );
 
 		$this->assertMatchesRegularExpression( '/^<div class="kwv-brand-awards wp-block-kwv-brand-awards"/', $html );
 		$this->assertStringContainsString( 'role="group"', $html );
@@ -258,18 +317,20 @@ final class BrandsTest extends TestCase {
 	public function test_awards_block_renders_nothing_without_awards_on_the_front_end(): void {
 		$this->view_brand();
 
+		$this->assertSame( '', trim( $this->render_in_loop( $this->brand_product( 'Plain' ) ) ) );
+		$GLOBALS['post'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- outside any product.
 		$this->assertSame( '', trim( do_blocks( '<!-- wp:kwv/brand-awards /-->' ) ) );
 	}
 
 	public function test_awards_block_markup_matches_snapshot(): void {
-		$first  = $this->image( 'a.jpg', 'Gold medal' );
-		$second = $this->image( 'b.jpg' );
-		$this->meta( 'awards', array( $first, $second ) );
+		$first   = $this->image( 'a.jpg', 'Gold medal' );
+		$second  = $this->image( 'b.jpg' );
+		$product = $this->product_with_awards( array( $first, $second ) );
 		$this->view_brand();
 
 		$this->assertMatchesSnapshot(
 			$this->withStableIds(
-				do_blocks( '<!-- wp:kwv/brand-awards /-->' ),
+				$this->render_in_loop( $product ),
 				array(
 					'AWARD_1' => $first,
 					'AWARD_2' => $second,
@@ -308,7 +369,7 @@ final class BrandsTest extends TestCase {
 	}
 
 	public function test_awards_block_registers_from_the_plugin_folder_with_its_renderer(): void {
-		$this->meta( 'awards', array( $this->image() ) );
+		$product = $this->product_with_awards( array( $this->image() ) );
 		unregister_block_type( 'kwv/brand-awards' );
 		$cwd = getcwd();
 		chdir( sys_get_temp_dir() );
@@ -319,7 +380,7 @@ final class BrandsTest extends TestCase {
 			chdir( $cwd );
 		}
 
-		$this->view_brand();
+		$this->go_to( get_permalink( $product ) );
 		$this->assertStringContainsString( 'kwv-brand-awards__item', do_blocks( '<!-- wp:kwv/brand-awards /-->' ) );
 	}
 

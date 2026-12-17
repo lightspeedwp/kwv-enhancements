@@ -14,7 +14,7 @@ share the work:
 
 | Concern | Lives in | Why there |
 |---|---|---|
-| Brand content fields (logo, intro, awards, links) and how they reach blocks | **KWV Enhancements** plugin | Content must survive a theme change |
+| Brand content fields (logo, intro, links), product award images, and how they reach blocks | **KWV Enhancements** plugin | Content must survive a theme change |
 | Layout, the product slider, styling | **kwv-theme-2026** | Presentation |
 
 Nothing on the page is hard-coded per brand. Everything comes from the brand
@@ -28,13 +28,16 @@ templates/taxonomy-product_brand.html
    ├─ Brand Introduction group (.kwv-brand-intro)
    │  ├─ core/image      ← kwv/brand {key: logo}
    │  ├─ core/paragraph  ← kwv/brand {key: intro}
-   │  ├─ kwv/brand-awards (dynamic block)
    │  └─ separator
    ├─ woocommerce/product-collection (.kwv-brand-slider, inherits the brand query)
    │  └─ product-template
    │     └─ template part "brand-product-slide"   ← the editable slide
+   │        └─ kwv/brand-awards (dynamic; the slide's product's awards,
+   │           under Product Detail, shown on mobile and tablet)
    └─ Thumbnails + Brand Links columns
       ├─ .kwv-brand-slider-thumbs (filled by JS)
+      ├─ .kwv-brand-links__awards (desktop: JS copies in the awards of the
+      │  product on screen)
       ├─ core/social-links, each social-link ← kwv/brand {key: facebook|instagram|x|youtube|tiktok|linkedin}
       └─ core/button (Text Link style) ← kwv/brand {key: website}
 ```
@@ -52,13 +55,19 @@ switched off (only the admin UI disappears).
 |---|---|---|
 | Brand logo | `kwv_brand_logo` | attachment ID |
 | Brand introduction | `kwv_brand_intro` | plain text (textarea, line breaks kept) |
-| Awards & accolades | `kwv_brand_awards` | serialised array of attachment IDs (gallery, max 100) |
 | Products shown first | `kwv_brand_product_order` | serialised array of product IDs (relationship, in the chosen order) |
 | Brand website link | `kwv_brand_website` | URL |
 | Facebook … LinkedIn | `kwv_brand_{facebook,instagram,x,youtube,tiktok,linkedin}` | URL |
 
 SCF also writes `_kwv_brand_*` rows holding the field key. If you seed values
 by SQL, write those too, or the admin screen won't recognise the values.
+
+**Awards are per product** (moved off the brand in Dec 2026 at Neo's request):
+`acf-json/group_kwv_product_awards.json`, field group "Product Awards",
+location `post_type == product`, one gallery field `kwv_product_awards`
+(post meta, serialised array of attachment IDs, max 100). The old
+`kwv_brand_awards` term meta is no longer read; values already stored on a
+brand stay in the database until someone moves them to the products.
 
 The banner image is **not** in this group. It is the older theme-owned
 `kwv_banner_image_id` term meta (`inc/term-banner.php`), shared with product
@@ -83,8 +92,12 @@ Registered in `modules/plugin.php` like every other module. It does five things:
    `kwv/brand` binding. If the brand's value for that key is empty, the block
    returns `''`. This is the single rule behind "a field left blank is not shown"
    (logo, intro, website button, each social icon).
-4. **`kwv/brand-awards` block** (`blocks/brand-awards/`). Dynamic. It renders the
-   gallery IDs as `core/image` blocks in a centred flex group through
+4. **`kwv/brand-awards` block** (`blocks/brand-awards/`, titled "Product
+   Awards"). Dynamic. It reads the awards of the product it sits in: the
+   `postId` block context, else the current post (`get_the_ID()`, which the
+   Product Collection's loop sets for blocks inside the slide template part),
+   and only when that post is a product. It renders the gallery IDs as
+   `core/image` blocks in a centred flex group through
    `do_blocks()`, so the theme styles apply. It renders nothing when there are no
    awards, and shows an editor-only note in the Site Editor (ServerSideRender).
    Each image's Alt Text is its accessible name. The wrapper is a labelled
@@ -243,6 +256,8 @@ product to a fresh guest cart. Everything else is read-only.
 
 - Deploy the theme **and** the plugin. The template needs the `kwv/brand` source
   and the awards block.
+- Product awards are entered per environment. On live, move any awards still
+  on a brand (`kwv_brand_awards` term meta) to the products they belong to.
 - Remove any database copy of the `taxonomy-product_brand` template. It shadows
   the theme file (on dev it was post 182616, now in the trash; its content is
   backed up in option `kwv_backup_taxonomy-product_brand_182616_2026-11-12`).
@@ -259,6 +274,6 @@ product to a fresh guest cart. Everything else is read-only.
 | Old grid with filters on `/brand/…` | A DB `taxonomy-product_brand` template is shadowing the file, or the cache is stale |
 | Placeholder text ("The brand introduction appears here…") on the front end | The `Brands` module isn't loaded (plugin inactive or not deployed) |
 | Products stacked, no arrows | Swiper bundle missing (Carousel Block plugin removed or moved) or a JS error earlier on the page |
-| Field filled in but not showing | Link not starting with `http(s)://`; logo/award not an image; object cache serving old term meta (`wp cache flush`) |
+| Field filled in but not showing | Link not starting with `http(s)://`; logo/award not an image; awards entered on the brand instead of the product; object cache serving old meta (`wp cache flush`) |
 | Slide layout changed on every brand | Someone edited the Brand Product Slide part in the Site Editor; reset it there |
 | An attribute missing from "Product detail" | Attribute not ticked *Visible on the product page* on that product |

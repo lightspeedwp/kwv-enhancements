@@ -4,13 +4,16 @@
  *
  * Client change request (Estimate 3439, "KWV - Brand page redesign"). Each
  * WooCommerce Brand (`product_brand` term) gets a "Brand Page Content" SCF field
- * group (acf-json/group_kwv_brands.json): logo, introduction, award images, the
- * products shown first, a website link and six social links. This module
- * exposes those values to the theme's brand template in these ways:
+ * group (acf-json/group_kwv_brands.json): logo, introduction, the products
+ * shown first, a website link and six social links. Award images belong to
+ * each product instead (acf-json/group_kwv_product_awards.json; moved off the
+ * brand at the client's request, Dec 2026). This module exposes those values
+ * to the theme's brand template in these ways:
  *
  * - the `kwv/brand` block-binding source, for single values (the brand name,
  *   introduction, logo, website link and each social link);
- * - the dynamic `kwv/brand-awards` block, for the awards row;
+ * - the dynamic `kwv/brand-awards` block, for the awards row of the product
+ *   it sits in (each showcase slide);
  * - a render filter that drops any block bound to an empty brand field, so a
  *   field left blank is simply not shown;
  * - on the brand showcase, the products chosen under "Products shown first"
@@ -51,7 +54,7 @@ class Brands implements Module {
 	public const FIELD_PREFIX = 'kwv_brand_';
 
 	/**
-	 * The most award images shown for a brand (matches the SCF gallery's max).
+	 * The most award images shown for a product (matches the SCF gallery's max).
 	 * More than the theme fits in one row become a slider (kwv-theme-2026,
 	 * assets/js/brand-slider.js).
 	 */
@@ -61,6 +64,11 @@ class Brands implements Module {
 	 * The awards block's directory, relative to the plugin root.
 	 */
 	public const AWARDS_BLOCK_DIR = 'blocks/brand-awards';
+
+	/**
+	 * Field (and post meta) name of a product's award images.
+	 */
+	public const PRODUCT_AWARDS_FIELD = 'kwv_product_awards';
 
 	/**
 	 * Field (and term meta) name of the brand's "Products shown first" list.
@@ -297,14 +305,18 @@ class Brands implements Module {
 	}
 
 	/**
-	 * A brand's award images, in the order the editor arranged them.
+	 * A product's award images, in the order the editor arranged them.
 	 *
-	 * @param \WP_Term $brand The brand term.
+	 * @param int $product_id The product's post ID.
 	 * @return int[] Image attachment IDs, at most {@see MAX_AWARDS}.
 	 */
-	public function awards( \WP_Term $brand ): array {
+	public function awards( int $product_id ): array {
 
-		$ids = get_term_meta( $brand->term_id, self::FIELD_PREFIX . 'awards', true );
+		if ( ! $product_id ) {
+			return array();
+		}
+
+		$ids = get_post_meta( $product_id, self::PRODUCT_AWARDS_FIELD, true );
 		$ids = array_filter( array_map( 'absint', (array) $ids ), 'wp_attachment_is_image' );
 
 		return array_slice( array_values( $ids ), 0, self::MAX_AWARDS );
@@ -412,19 +424,38 @@ class Brands implements Module {
 	}
 
 	/**
-	 * Render the awards block: the brand's award images in a centred row, or
-	 * nothing when the brand has none.
+	 * The product an awards block belongs to: the product of the loop it sits
+	 * in (block context from the Product Collection), else the current post
+	 * when that is a product, else 0.
+	 *
+	 * @param \WP_Block|null $block The block being rendered.
+	 * @return int
+	 */
+	public function context_product_id( $block = null ): int {
+
+		$id = ( $block instanceof \WP_Block && isset( $block->context['postId'] ) )
+			? (int) $block->context['postId']
+			: (int) get_the_ID();
+
+		return ( $id && 'product' === get_post_type( $id ) ) ? $id : 0;
+	}
+
+	/**
+	 * Render the awards block: the product's award images in a centred row, or
+	 * nothing when the product has none.
 	 *
 	 * The row is emitted as core block markup through do_blocks(), so the theme
 	 * lays it out with its own tokens. An image with Alt Text is announced by
 	 * that text; one without is treated as decorative.
 	 *
+	 * @param array          $attributes Block attributes (unused).
+	 * @param string         $content    Inner content (unused; the block is dynamic).
+	 * @param \WP_Block|null $block      The block, for its loop context.
 	 * @return string
 	 */
-	public function render_awards(): string {
+	public function render_awards( $attributes = array(), $content = '', $block = null ): string {
 
-		$brand  = $this->current_brand();
-		$awards = $brand ? $this->awards( $brand ) : array();
+		$awards = $this->awards( $this->context_product_id( $block ) );
 
 		if ( ! $awards ) {
 			return wp_is_serving_rest_request() ? $this->awards_placeholder() : '';
@@ -472,8 +503,8 @@ class Brands implements Module {
 		return sprintf(
 			'<div %1$s><p><strong>%2$s</strong><br>%3$s</p></div>',
 			get_block_wrapper_attributes( array( 'class' => 'kwv-brand-awards is-placeholder' ) ),
-			esc_html__( 'Brand awards', 'kwv-enhancements' ),
-			esc_html__( 'Shows the award images entered on the Brand (Products → Brands → Awards & accolades). Hidden when a brand has none.', 'kwv-enhancements' )
+			esc_html__( 'Product awards', 'kwv-enhancements' ),
+			esc_html__( 'Shows the award images entered on each product (Products → Edit product → Product Awards). Hidden when a product has none.', 'kwv-enhancements' )
 		);
 	}
 }

@@ -7,6 +7,15 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed (Neo's feedback, 2026-12-17)
+
+- **Awards moved from the Brand to each product.** New field group "Product Awards"
+  (`acf-json/group_kwv_product_awards.json`, gallery `kwv_product_awards`, max 100) on products; the
+  Awards & accolades gallery is removed from the Brand Page Content group. The `kwv/brand-awards`
+  block (now titled "Product Awards") reads the product it sits in (`postId` block context, else the
+  current post) via `Brands::context_product_id()`; `Brands::awards()` now takes a product ID. Brand
+  `kwv_brand_awards` term meta is left in the database but no longer read.
+
 ## [1.2.0] - 2026-12-04
 
 ### Added (Neo's final brand showcase feedback, 2026-12-03)
