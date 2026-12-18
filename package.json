@@ -19,7 +19,7 @@
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/user-event": "^14.6.10",
 		"@vitest/coverage-v8": "^5.1.0",
-		"@wordpress/eslint-plugin": "^28.1.0",
+		"@wordpress/eslint-plugin": "^29.0.0",
 		"@wordpress/prettier-config": "^5.1.0",
 		"eslint": "^10.16.0",
 		"globals": "^17.14.0",
