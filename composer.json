@@ -15,7 +15,7 @@
 		"phpstan/extension-installer": "^1.4",
 		"phpstan/phpstan": "^2.1",
 		"phpunit/phpcov": "^8.2",
-		"phpunit/phpunit": "^9.6",
+		"phpunit/phpunit": "^13.0",
 		"roots/wordpress-no-content": "7.2",
 		"szepeviktor/phpstan-wordpress": "^2.0",
 		"wp-coding-standards/wpcs": "^3.3",
